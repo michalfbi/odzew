@@ -27,6 +27,10 @@ Na górze `src/zbuduj.py` jest przełącznik `TRWAJA_PRACE`.
 
 Po zmianie przełącznika uruchom `python3 src/zbuduj.py` i wyślij zmiany na GitHuba.
 
+## Podgląd lokalny, bez publikowania
+
+`python3 src/zbuduj.py --lokalnie KATALOG` składa samą stronę (bez planszy) do wskazanego katalogu. Otwierasz `index.html` dwukrotnym kliknięciem, serwer nie jest potrzebny, a otwarta strona sama się odświeża po każdym złożeniu. Formularz w tym podglądzie niczego nie wysyła.
+
 ## Film
 
 Film leży w `public/wideo/odzew-film.mp4` (wersja zmniejszona pod stronę, ok. 8 MB), a obrazek widoczny przed odtworzeniem w `public/wideo/odzew-film-plakat.jpg`. Żeby wymienić film, podmień oba pliki pod tymi samymi nazwami. Film wczytuje się dopiero po kliknięciu.

@@ -1,5 +1,5 @@
 # Składa stronę z src/ do public/: stronę główną, politykę prywatności i planszę „Trwają prace”.
-import base64, re, os, shutil
+import base64, re, os, shutil, sys, time
 import pathlib
 
 # True  = odwiedzający widzą planszę „Trwają prace nad stroną" (src/prace.src.html),
@@ -11,6 +11,11 @@ TU = pathlib.Path(__file__).resolve().parent
 PUB = TU.parent / 'public'
 F = TU / 'fonty'
 BAZA = '/podglad/' if TRWAJA_PRACE else '/'
+
+# Podgląd lokalny: python3 src/zbuduj.py --lokalnie KATALOG
+# Składa samą stronę (bez planszy) do KATALOG tak, żeby działała po dwukrotnym kliknięciu index.html,
+# bez serwera. Niczego nie zmienia w public/. Otwarta strona sama się odświeża po każdym złożeniu.
+LOKALNIE = pathlib.Path(sys.argv[sys.argv.index('--lokalnie') + 1]).resolve() if '--lokalnie' in sys.argv else None
 LATIN = 'U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD'
 EXT = 'U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF'
 ZAKRESY = [('latin', LATIN), ('latin-ext', EXT)]
@@ -18,12 +23,13 @@ ZAKRESY = [('latin', LATIN), ('latin-ext', EXT)]
 
 def czcionki_z_serwera():
     """Strona: Barlow jako osobne pliki w public/czcionki/ (długa pamięć podręczna w netlify.toml)."""
-    (PUB / 'czcionki').mkdir(parents=True, exist_ok=True)
+    cel = (LOKALNIE or PUB) / 'czcionki'
+    cel.mkdir(parents=True, exist_ok=True)
     css, preload = '', ''
     for w in (400, 600, 800):
         for sub, rng in ZAKRESY:
             plik = f'barlow-{sub}-{w}-normal.woff2'
-            shutil.copyfile(F / plik, PUB / 'czcionki' / plik)
+            shutil.copyfile(F / plik, cel / plik)
             css += f"@font-face{{font-family:'Barlow';font-style:normal;font-weight:{w};font-display:swap;src:url(/czcionki/{plik}) format('woff2');unicode-range:{rng}}}\n"
             if w in (400, 800):
                 preload += f'<link rel="preload" href="/czcionki/{plik}" as="font" type="font/woff2" crossorigin>\n'
@@ -91,7 +97,7 @@ def twarde_spacje(html):
 def zapisz(sciezka, tresc):
     sciezka.parent.mkdir(parents=True, exist_ok=True)
     open(sciezka, 'w', encoding='utf8').write(tresc)
-    print(sciezka.relative_to(TU.parent), round(os.path.getsize(sciezka) / 1024), 'KB')
+    print(sciezka.name if LOKALNIE else sciezka.relative_to(TU.parent), round(os.path.getsize(sciezka) / 1024), 'KB')
 
 
 def podglad(html):
@@ -100,14 +106,39 @@ def podglad(html):
             .replace('<meta name="viewport"', '<meta name="robots" content="noindex, nofollow">\n<meta name="viewport"', 1))
 
 
+ODSWIEZANIE = """<script>
+/* tylko w podglądzie lokalnym: strona odświeża się sama, gdy pojawi się nowa wersja */
+(function () { var w = null; setInterval(function () { var s = document.createElement('script'); s.src = '%swersja.js?' + Date.now();
+  s.onload = function () { s.remove(); if (w === null) w = window.__wersja; else if (window.__wersja !== w) location.reload(); };
+  s.onerror = function () { s.remove(); }; document.head.appendChild(s); }, 1500); })();
+</script>
+</body>"""
+
+
+def lokalna(src, fonty, rel):
+    """Ścieżki względne zamiast adresów od korzenia serwera; rel to droga z podstrony do katalogu głównego."""
+    src = (src.replace('%%BAZA%%polityka-prywatnosci/', rel + 'polityka-prywatnosci/index.html')
+           .replace('%%BAZA%%#', rel + 'index.html#').replace('%%BAZA%%', rel + 'index.html'))
+    html = twarde_spacje(wstaw(src, fonty))
+    html = re.sub(r'(["\'(])/(czcionki|wideo)/', lambda m: m.group(1) + rel + m.group(2) + '/', html)
+    return html.replace('</body>', ODSWIEZANIE % rel, 1)
+
+
 fonty, preload = czcionki_z_serwera()
 zrodlo = open(TU / 'index.src.html', encoding='utf8').read()
 wspolne = czesci_wspolne(zrodlo)
-strona = twarde_spacje(wstaw(bez_znacznikow(zrodlo), fonty, preload))
-
 polityka = open(TU / 'polityka-prywatnosci.src.html', encoding='utf8').read()
 for nazwa, tresc in wspolne.items():
     polityka = polityka.replace(f'%%WSPOLNE:{nazwa}%%', tresc)
+
+if LOKALNIE:
+    shutil.copytree(PUB / 'wideo', LOKALNIE / 'wideo', dirs_exist_ok=True)
+    zapisz(LOKALNIE / 'index.html', lokalna(bez_znacznikow(zrodlo), fonty, ''))
+    zapisz(LOKALNIE / 'polityka-prywatnosci' / 'index.html', lokalna(polityka, fonty, '../'))
+    zapisz(LOKALNIE / 'wersja.js', 'window.__wersja = "%s";\n' % time.strftime('%Y-%m-%d %H:%M:%S'))
+    sys.exit()
+
+strona = twarde_spacje(wstaw(bez_znacznikow(zrodlo), fonty, preload))
 polityka = twarde_spacje(wstaw(polityka, fonty, preload))
 assert '%%' not in strona and '%%' not in polityka, 'został niepodmieniony znacznik %%…%%'
 
