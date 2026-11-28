@@ -21,18 +21,23 @@ EXT = 'U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308
 ZAKRESY = [('latin', LATIN), ('latin-ext', EXT)]
 
 
+# Para krojów strony (obie rodziny z Google Fonts, pliki zmienne, serwowane z naszego serwera).
+CZCIONKI = [('Big Shoulders Display', 'big-shoulders-display-{}-wght-normal.woff2', '100 900'),
+            ('Instrument Sans', 'instrument-sans-{}-wght-normal.woff2', '400 700')]
+
+
 def czcionki_z_serwera():
-    """Strona: Barlow jako osobne pliki w public/czcionki/ (długa pamięć podręczna w netlify.toml)."""
+    """Strona: czcionki jako osobne pliki w public/czcionki/ (długa pamięć podręczna w netlify.toml)."""
     cel = (LOKALNIE or PUB) / 'czcionki'
+    shutil.rmtree(cel, ignore_errors=True)
     cel.mkdir(parents=True, exist_ok=True)
     css, preload = '', ''
-    for w in (400, 600, 800):
+    for rodzina, wzor, waga in CZCIONKI:
         for sub, rng in ZAKRESY:
-            plik = f'barlow-{sub}-{w}-normal.woff2'
+            plik = wzor.format(sub)
             shutil.copyfile(F / plik, cel / plik)
-            css += f"@font-face{{font-family:'Barlow';font-style:normal;font-weight:{w};font-display:swap;src:url(/czcionki/{plik}) format('woff2');unicode-range:{rng}}}\n"
-            if w in (400, 800):
-                preload += f'<link rel="preload" href="/czcionki/{plik}" as="font" type="font/woff2" crossorigin>\n'
+            css += f"@font-face{{font-family:'{rodzina}';font-style:normal;font-weight:{waga};font-display:swap;src:url(/czcionki/{plik}) format('woff2');unicode-range:{rng}}}\n"
+            preload += f'<link rel="preload" href="/czcionki/{plik}" as="font" type="font/woff2" crossorigin>\n'
     return css.strip(), preload.strip()
 
 

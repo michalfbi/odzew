@@ -13,7 +13,7 @@ Wygląd opisuje `DESIGN.md`: kolory z rolami, typografia, odstępy, komponenty, 
 Co robi `src/zbuduj.py`:
 
 - wkleja logo i ikonę karty,
-- kopiuje czcionki Barlow do `public/czcionki/` (osobne pliki, w `netlify.toml` mają pamięć podręczną na rok),
+- kopiuje czcionki strony (Big Shoulders Display i Instrument Sans) do `public/czcionki/` (osobne pliki, w `netlify.toml` mają pamięć podręczną na rok),
 - wstawia twarde spacje po „w”, „z”, „i”, „a”, „o”, „u” oraz między liczbą a jednostką, więc w źródle piszesz zwykłe spacje,
 - przenosi nagłówek, stopkę i style ze strony głównej na podstronę polityki (fragmenty oznaczone `wspolne:nazwa`),
 - nie rusza wartości wysyłanych formularzem.
