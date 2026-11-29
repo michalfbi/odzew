@@ -5,7 +5,7 @@ import pathlib
 # True  = odwiedzający widzą planszę „Trwają prace nad stroną" (src/prace.src.html),
 #         a cała strona jest dalej pod adresem /podglad/ (poza wyszukiwarkami).
 # False = cała strona wraca na adres główny, a /podglad/ znika.
-TRWAJA_PRACE = True
+TRWAJA_PRACE = False
 
 TU = pathlib.Path(__file__).resolve().parent
 PUB = TU.parent / 'public'
